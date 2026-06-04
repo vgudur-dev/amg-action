@@ -1,0 +1,61 @@
+name: 'Agent Memory Guard Scan'
+description: 'Scan AI agent memory stores and prompt templates for injection attacks using OWASP Agent Memory Guard'
+author: 'OWASP Agent Memory Guard'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  scan-path:
+    description: 'Path to directory containing memory files, prompt templates, or test fixtures to scan'
+    required: false
+    default: '.'
+  file-patterns:
+    description: 'Glob patterns for files to scan (comma-separated)'
+    required: false
+    default: '**/*.json,**/*.yaml,**/*.yml,**/*.txt,**/*.md'
+  threshold:
+    description: 'Risk score threshold (0.0-1.0). Entries above this are flagged.'
+    required: false
+    default: '0.7'
+  fail-on-detection:
+    description: 'Whether to fail the workflow if injections are detected'
+    required: false
+    default: 'true'
+  config-file:
+    description: 'Path to custom AMG configuration file'
+    required: false
+    default: ''
+
+outputs:
+  scan-results:
+    description: 'JSON summary of scan results'
+  total-scanned:
+    description: 'Total number of entries scanned'
+  detections:
+    description: 'Number of potential injections detected'
+  clean:
+    description: 'Whether all entries passed (true/false)'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install Agent Memory Guard
+      shell: bash
+      run: pip install agent-memory-guard
+
+    - name: Run AMG Scan
+      shell: bash
+      id: scan
+      run: python ${{ github.action_path }}/scan.py
+      env:
+        INPUT_SCAN_PATH: ${{ inputs.scan-path }}
+        INPUT_FILE_PATTERNS: ${{ inputs.file-patterns }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_FAIL_ON_DETECTION: ${{ inputs.fail-on-detection }}
+        INPUT_CONFIG_FILE: ${{ inputs.config-file }}
